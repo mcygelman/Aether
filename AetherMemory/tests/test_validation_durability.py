@@ -401,3 +401,43 @@ def test_failed_backup_reseal_removes_incomplete_copy(cartridge, monkeypatch):
     assert path.read_bytes() == before
     with MemoryEngine.open(str(destination), read_only=True) as e:
         assert e.open_report.sealed and e.revision == baseline
+
+
+def test_close_reads_session_count_after_locking_writer(cartridge):
+    """Hold the write lock until the other handle attempts to start its write."""
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    path, _, revision = cartridge
+    first = MemoryEngine.open(str(path))
+    ready, go, starting = Event(), Event(), Event()
+
+    def competing_close():
+        other = MemoryEngine.open(str(path))
+        ready.set()
+        assert go.wait(10)
+
+        def trace(sql):
+            if sql.lstrip().upper().startswith("BEGIN"):
+                starting.set()
+
+        other.cart.conn.set_trace_callback(trace)
+        other.close()
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        task = pool.submit(competing_close)
+        try:
+            assert ready.wait(10)
+            first.cart.conn.execute("BEGIN IMMEDIATE")
+            go.set()
+            assert starting.wait(10)
+        finally:
+            go.set()
+            first.close()
+        task.result(timeout=10)
+
+    with MemoryEngine.open(str(path), read_only=True) as check:
+        assert check.cart.conn.execute(
+            "SELECT value FROM meta WHERE key='open_sessions'").fetchone()[0] == "0"
+        assert check.open_report.sealed
+        assert check.revision == revision

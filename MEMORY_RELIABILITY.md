@@ -8,6 +8,7 @@ links age independently. The agent chooses what to retain and what to load.
 
 - Graph recall uses the strongest eligible route within the hop limit, while
   preserving shorter routes that can still reach another note.
+- Closing writers acquire the SQLite write lock before reading the session count. This prevents two closes from leaving a stale open session.
 - Reformation validates roles and IDs before changing storage, preventing silent
   loss of malformed working-context entries.
 - Cartridges reject persistent SQLite views and triggers before reading metadata

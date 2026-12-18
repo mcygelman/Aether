@@ -384,6 +384,10 @@ class Cartridge:
             self._closed = True
             return row["value"] if row else ""
         with self.conn:
+            # A SELECT alone does not start a Python sqlite3 write transaction.
+            # Serialize the count read, decrement and seal across closing handles.
+            if not self.conn.in_transaction:
+                self.conn.execute("BEGIN IMMEDIATE")
             row = self.conn.execute("SELECT value FROM meta WHERE key = 'open_sessions'").fetchone()
             remaining = max(0, int(row["value"] if row else 1) - 1)
             self.conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES ('open_sessions', ?)",

@@ -1,6 +1,7 @@
 # Aether v0.2.1 · Memory Fabric reliability
 
 - Recall ranks the strongest eligible path and keeps shorter routes available for further traversal.
+- Concurrent writers now take turns updating the session count and sealing the cartridge on close.
 - A malformed context entry fails validation before a rewrite can lose it.
 - Opening a cartridge checks the expected owner again on the writable connection.
   Stored SQLite views and triggers are refused before initialization.

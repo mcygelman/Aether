@@ -1,0 +1,78 @@
+{
+  "day_one_offset": 0,
+  "link_switch_after_7_days": {
+    "1": {
+      "strength": {
+        "lesson": 0.7,
+        "server": 0.8
+      },
+      "link_strength": 0.8,
+      "recall": {
+        "deployment": [
+          "lesson",
+          "server"
+        ],
+        "atlas": [
+          "server",
+          "lesson"
+        ]
+      }
+    },
+    "30": {
+      "strength": {
+        "lesson": 0.66052,
+        "server": 0.59774
+      },
+      "link_strength": 0.1,
+      "recall": {
+        "deployment": [
+          "lesson"
+        ],
+        "atlas": [
+          "server"
+        ]
+      }
+    }
+  },
+  "control_link_switch_after_90_days": {
+    "1": {
+      "strength": {
+        "lesson": 0.7,
+        "server": 0.8
+      },
+      "link_strength": 0.8,
+      "recall": {
+        "deployment": [
+          "lesson",
+          "server"
+        ],
+        "atlas": [
+          "server",
+          "lesson"
+        ]
+      }
+    },
+    "30": {
+      "strength": {
+        "lesson": 0.66052,
+        "server": 0.59774
+      },
+      "link_strength": 0.59774,
+      "recall": {
+        "deployment": [
+          "lesson",
+          "server"
+        ],
+        "atlas": [
+          "server",
+          "lesson"
+        ]
+      }
+    }
+  },
+  "reinforcement": {
+    "initial": 0.8,
+    "after_preview": 0.8,
+    "after_loading_both": 0.85
+  }
+}

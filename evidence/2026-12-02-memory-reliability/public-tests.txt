@@ -1,0 +1,130 @@
+{
+  "bridge": [
+    "tests/test_agent_view.py",
+    "tests/test_api_vault.py",
+    "tests/test_assembler.py",
+    "tests/test_atelier_cartridge_offline.py",
+    "tests/test_atelier_context_guard_offline.py",
+    "tests/test_atelier_decisions_offline.py",
+    "tests/test_atelier_http_offline.py",
+    "tests/test_atelier_mailbox_offline.py",
+    "tests/test_atelier_place_profile_reload_offline.py",
+    "tests/test_atelier_project_a_offline.py",
+    "tests/test_atelier_sidelog_carry_offline.py",
+    "tests/test_atelier_turn_offline.py",
+    "tests/test_campaign_path_room.py",
+    "tests/test_campaign_records_strict_json.py",
+    "tests/test_checked_path_metadata.py",
+    "tests/test_config_journal_crash.py",
+    "tests/test_context_atom_contract.py",
+    "tests/test_context_configuration.py",
+    "tests/test_core.py",
+    "tests/test_dialect.py",
+    "tests/test_fabrication_check.py",
+    "tests/test_key_lifecycle.py",
+    "tests/test_launcher.py",
+    "tests/test_library_offline.py",
+    "tests/test_memory_foundations_integration.py",
+    "tests/test_microcase.py",
+    "tests/test_model.py",
+    "tests/test_model_settings_store.py",
+    "tests/test_opus_release_runtime.py",
+    "tests/test_profile_editor.py",
+    "tests/test_project_registry_cache.py",
+    "tests/test_recovery_lifecycle.py",
+    "tests/test_roadmap_tracker_store.py",
+    "tests/test_sanctum.py",
+    "tests/test_settings_operator_attribution.py",
+    "tests/test_settings_operator_injection.py",
+    "tests/test_teachframe.py",
+    "tests/test_default_budget.py",
+    "tests/test_test_run_environment.py",
+    "tests/test_tool_registry_http.py",
+    "tests/test_toolbelt.py",
+    "tests/test_tracker_asset_failure.py",
+    "tests/test_v01_integration_recovery.py",
+    "tests/test_v01_preservation_atelier.py",
+    "tests/test_v01_public_boundary.py",
+    "tests/test_v01_public_launch.py",
+    "tests/test_v01_recovery_atelier.py",
+    "tests/test_v01_recovery_commission.py",
+    "tests/test_workplace.py",
+    "tests/test_agent_registry.py",
+    "tests/test_campaign_roster.py",
+    "tests/test_gui_public_editor.py",
+    "tests/test_personal_chat.py",
+    "tests/test_ultralight_delegation.py",
+    "tests/test_specialist_roster.py",
+    "tests/test_chat_scratchpad.py",
+    "tests/test_account_roles_keys.py",
+    "tests/test_operator_access.py",
+    "tests/test_model_chat.py",
+    "tests/test_specialist_learning.py",
+    "tests/test_data_sources.py",
+    "tests/data_source_fixture.py",
+    "tests/test_custom_specialists.py",
+    "tests/tasker_http_fixture.py",
+    "tests/test_tasker_gui.py",
+    "tests/test_tasker_support.py",
+    "tests/test_tasker_catalog.py",
+    "tests/test_memory_owner_open_race.py"
+  ],
+  "memory": [
+    "tests/test_archive.py",
+    "tests/test_belt_and_hydration.py",
+    "tests/test_cartridge.py",
+    "tests/test_clock.py",
+    "tests/test_contract.py",
+    "tests/test_decay.py",
+    "tests/test_decision_profile.py",
+    "tests/test_export.py",
+    "tests/test_fabric.py",
+    "tests/test_foundations.py",
+    "tests/test_foundations_review.py",
+    "tests/test_history_precision.py",
+    "tests/test_host.py",
+    "tests/test_hydration_settings.py",
+    "tests/test_importer.py",
+    "tests/test_kinds.py",
+    "tests/test_migrations.py",
+    "tests/test_movein.py",
+    "tests/test_owner_workflows.py",
+    "tests/test_recall.py",
+    "tests/test_reformation.py",
+    "tests/test_review_regressions.py",
+    "tests/test_sidelog.py",
+    "tests/test_simulator.py",
+    "tests/test_staff.py",
+    "tests/test_tools.py",
+    "tests/test_triggers.py",
+    "tests/test_viewer.py",
+    "tests/test_welcome_history.py",
+    "tests/test_welcome_text.py",
+    "tests/test_decay_oracles.py",
+    "tests/test_owner_open_validation.py",
+    "tests/test_validation_durability.py",
+    "tests/test_validation_preservation.py",
+    "tests/test_validation_recall_paths.py"
+  ]
+}
+......................................s..sss............................ [  9%]
+........................................................................ [ 18%]
+........................................................................ [ 27%]
+.............ssss..ss................................................... [ 36%]
+........................................................................ [ 45%]
+....................................................................s... [ 55%]
+........................................................................ [ 64%]
+........................................................................ [ 73%]
+...................s.................................................... [ 82%]
+........................................................................ [ 91%]
+...........................................s....................         [100%]
+- generated xml file: PUBLIC_SOURCE_ROOT\test-results\bridge.xml -
+771 passed, 13 skipped in 183.95s (0:03:03)
+........................................................................ [ 17%]
+........................................................................ [ 34%]
+........................................................................ [ 52%]
+........................................................................ [ 69%]
+........................................................................ [ 86%]
+......................................................                   [100%]
+- generated xml file: PUBLIC_SOURCE_ROOT\test-results\memory.xml -
+414 passed in 24.98s

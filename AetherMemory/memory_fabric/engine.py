@@ -31,8 +31,8 @@ class MemoryEngine:
         return cls(Cartridge.create(path, agent_id, name=name, clock=clock, seed_resources=seed_resources))
 
     @classmethod
-    def open(cls, path: str, clock=None, read_only: bool = False):
-        return cls(Cartridge.open(path, clock=clock, read_only=read_only))
+    def open(cls, path: str, clock=None, read_only: bool = False, *, expected_owner: Optional[str] = None):
+        return cls(Cartridge.open(path, clock=clock, read_only=read_only, expected_owner=expected_owner))
 
     @property
     def agent_id(self) -> str:

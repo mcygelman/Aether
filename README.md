@@ -1,11 +1,21 @@
-# Aether v0.2.0 · prototype
+# Aether v0.2.1 · prototype
+
+[Memory Fabric reliability fixes](MEMORY_RELIABILITY.md) · [Release notes](RELEASE_NOTES.md)
 
 Aether is an MIT-licensed AI workspace created by Michel Cygelman. Talk with a model
 or an agent, organize work into missions and sprints, and inspect the memories that
 an agent carries between conversations. It runs locally on Windows and connects to
 the model provider you configure.
 
-## Start with a small demonstration
+## See memory change over 30 simulated days
+
+A deployment lesson can stay useful after a project's server details fade from
+related searches. [See the diagram and replay the example](docs/memory-fabric/README.md)
+with two fictional notes. From the source root, run
+`python docs/memory-fabric/demo.py --check` with Python 3.10 or later.
+The example runs offline without a model or an account.
+
+## Try memory in the app
 
 Ask the app's Meridian agent to remember a fictional rule. Open its memory viewer
 and inspect the saved note. End the conversation, start a new Chat, select Meridian
@@ -17,12 +27,12 @@ This is persistent application memory. New conversations still receive the agent
 identity and continuity context. A memory's **Current until** date marks when it
 starts fading faster; it is not a deletion date.
 
-## Download and install
+## Download and install v0.2.1
 
-From this repository's [Releases](https://github.com/mcygelman/Aether/releases), use:
+From this repository's [Releases](https://github.com/mcygelman/Aether/releases/tag/v0.2.1), use:
 
-- **Aether-Windows-0.2.0.zip**: application and bundled Python runtime.
-- **Aether-Source-0.2.0.zip**: the reviewed public source and documentation.
+- **Aether-Windows-0.2.1.zip**: application and bundled Python runtime.
+- **Aether-Source-0.2.1.zip**: the reviewed public source and documentation.
 - **SHA256SUMS.txt**: hashes for the release files.
 
 Extract the Windows ZIP into its own folder. To have an AI assistant guide the

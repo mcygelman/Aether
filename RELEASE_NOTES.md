@@ -1,3 +1,19 @@
+# Aether v0.2.1 · Memory Fabric reliability
+
+- Recall ranks the strongest eligible path and keeps shorter routes available for further traversal.
+- A malformed context entry fails validation before a rewrite can lose it.
+- Opening a cartridge checks the expected owner again on the writable connection.
+  Stored SQLite views and triggers are refused before initialization.
+- Backups protect an existing destination when two writers compete.
+- Simulator checks now reject empty scenarios and expose close failures.
+
+The schema and default aging settings stay the same. See the [test scope](MEMORY_RELIABILITY.md)
+and [illustrated replay](docs/memory-fabric/README.md). The public workflow runs
+the replay after its offline tests. The graphic and demo ship with the source.
+See the [v0.2.1 downloads and checksums](https://github.com/mcygelman/Aether/releases/tag/v0.2.1). The v0.2.0 notes below are historical.
+
+---
+
 # Aether v0.2.0 · prototype
 
 Prepared November 8, 2026. Windows application and matching public-source export.

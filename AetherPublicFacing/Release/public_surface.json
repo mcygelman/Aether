@@ -849,7 +849,13 @@
     "AetherAgents/LightweightAgents/Bridge/tests/tasker_http_fixture.py",
     "AetherAgents/LightweightAgents/Bridge/tests/test_tasker_gui.py",
     "AetherAgents/LightweightAgents/Bridge/tests/test_tasker_support.py",
-    "AetherAgents/LightweightAgents/Bridge/tests/test_tasker_catalog.py"
+    "AetherAgents/LightweightAgents/Bridge/tests/test_tasker_catalog.py",
+    "AetherMemory/tests/test_decay_oracles.py",
+    "AetherMemory/tests/test_owner_open_validation.py",
+    "AetherMemory/tests/test_validation_durability.py",
+    "AetherMemory/tests/test_validation_preservation.py",
+    "AetherMemory/tests/test_validation_recall_paths.py",
+    "AetherAgents/LightweightAgents/Bridge/tests/test_memory_owner_open_race.py"
   ],
   "launch": {
     "cwd": "AetherAgents/LightweightAgents/Bridge",

@@ -101,15 +101,24 @@ def reform(cart, board: Sequence[BoardItem], decision: Decision, budget_tokens: 
     * If the rebuilt board would exceed the budget, nothing is written and
       ReformationError says how much must be set down.
     """
+    for item in board:
+        if item.role not in ("pcs", "working", "recent"):
+            raise ReformationError(
+                f"board item '{item.item_id}' has invalid role {item.role!r}; "
+                "use pcs, working or recent")
     by_id = {item.item_id: item for item in board}
     if len(by_id) != len(board):
         raise ReformationError("board item ids must be unique")
+    if len(set(decision.keep)) != len(decision.keep):
+        raise ReformationError("keep item ids must be unique")
     working = [i for i in board if i.role == "working"]
     working_ids = {i.item_id for i in working}
     for item_id in decision.keep:
         if item_id not in working_ids:
             raise ReformationError(f"cannot keep '{item_id}': not a working item on the board")
     set_down = {s.item_id: s for s in decision.set_down}
+    if len(set_down) != len(decision.set_down):
+        raise ReformationError("set-down item ids must be unique")
     for item_id in set_down:
         if item_id not in working_ids:
             raise ReformationError(f"cannot set down '{item_id}': not a working item on the board")
@@ -129,7 +138,12 @@ def reform(cart, board: Sequence[BoardItem], decision: Decision, budget_tokens: 
     if filed:
         lines = ["SET DOWN TO MEMORY (pull back by tag when needed):"]
         lines += [f"- {s.title} [tags: {', '.join(s.tags) or s.title.lower()}]" for s in filed]
-        breadcrumb = BoardItem("reformation-breadcrumb", "\n".join(lines), "working")
+        breadcrumb_id = "reformation-breadcrumb"
+        suffix = 2
+        while breadcrumb_id in by_id:
+            breadcrumb_id = f"reformation-breadcrumb-{suffix}"
+            suffix += 1
+        breadcrumb = BoardItem(breadcrumb_id, "\n".join(lines), "working")
     rebuilt = pcs + kept + ([breadcrumb] if breadcrumb else []) + recent
     total = sum(i.tokens() for i in rebuilt)
     if total > budget_tokens:

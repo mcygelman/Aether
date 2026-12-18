@@ -65,6 +65,46 @@ class OpenReport:
 _UNSEALED_META = ("seal", "tamper_events", "last_tamper_at", "last_opened_at", "open_sessions")
 
 
+def _require_data_only(conn: sqlite3.Connection) -> None:
+    """Stored executable schema is not part of the cartridge format.
+
+    Check before reading meta or installing engine views: a row seal does not
+    cover stored views/triggers, and even meta could have been replaced by a view.
+    Engine views and history triggers are connection-local TEMP objects.
+    """
+    found = conn.execute("SELECT type, name FROM sqlite_master "
+                         "WHERE type IN ('view', 'trigger') ORDER BY type, name LIMIT 1").fetchone()
+    if found:
+        raise CartridgeError(f"cartridge contains unsupported persistent {found[0]}: {found[1]}")
+
+
+@contextmanager
+def _new_backup_connection(destination: str):
+    """Reserve a new path atomically; remove our incomplete output on failure."""
+    try:
+        reservation = open(destination, "xb")
+    except FileExistsError as exc:
+        raise CartridgeError(f"refusing to overwrite an existing file: {destination}") from exc
+    identity = os.fstat(reservation.fileno())
+    try:
+        with reservation:
+            target = sqlite3.connect(destination)
+            try:
+                yield target
+            finally:
+                target.close()
+    except BaseException:
+        # Close both handles before unlinking on Windows. Do not delete a file
+        # that another process installed in place of our reservation.
+        try:
+            current = os.lstat(destination)
+            if (current.st_dev, current.st_ino) == (identity.st_dev, identity.st_ino):
+                os.unlink(destination)
+        except OSError:
+            pass  # Retain an undeletable incomplete output; preserve the original failure.
+        raise
+
+
 def _ensure_pow(conn: sqlite3.Connection) -> None:
     """Use SQLite's built-in pow(); register an identical one if missing.
     Also register fabric_compact(), the spacing-insensitive form recall uses
@@ -187,21 +227,31 @@ class Cartridge:
         return cart
 
     @classmethod
-    def open(cls, path: str, clock=None, read_only: bool = False) -> "Cartridge":
+    def open(cls, path: str, clock=None, read_only: bool = False, *,
+             expected_owner: Optional[str] = None) -> "Cartridge":
         """Open a cartridge. read_only=True writes nothing at all (viewers,
         inspection, résumés): no open stamp, no tamper log, no seal on close.
+
+        expected_owner, when supplied, must match this connection's stored owner
+        exactly before writable initialization. None keeps an unbound open.
 
         The seal is checked only when it can mean something: when no other
         session has the cartridge open and the last one closed cleanly.
         Otherwise the report says so (status in_use / unclean) instead of
         raising a false alarm."""
+        if expected_owner is not None and (not isinstance(expected_owner, str) or not expected_owner.strip()):
+            raise CartridgeError("expected_owner must be a nonblank string")
         clock = clock or SystemClock()
         if path == ":memory:" or not os.path.isfile(path):
             raise CartridgeError(f"no such cartridge: {path}")
         conn = cls._connect(path, read_only=read_only)
         try:
+            _require_data_only(conn)
             is_cartridge = conn.execute(
                 "SELECT count(*) FROM sqlite_master WHERE name='meta'").fetchone()[0]
+        except CartridgeError:
+            conn.close()
+            raise
         except sqlite3.DatabaseError as exc:
             conn.close()
             raise CartridgeError(f"not a cartridge: {path} ({exc})") from exc
@@ -209,6 +259,9 @@ class Cartridge:
             conn.close()
             raise CartridgeError(f"not a cartridge: {path}")
         meta = dict(conn.execute("SELECT key, value FROM meta").fetchall())
+        if expected_owner is not None and meta.get("agent_id") != expected_owner:
+            conn.close()
+            raise CartridgeError("owner/cartridge mismatch")
         version = int(meta.get("schema_version", "0"))
         if version != schema.SCHEMA_VERSION:
             conn.close()
@@ -374,8 +427,7 @@ class Cartridge:
             raise CartridgeError('finish the active transaction before backing up')
         if os.path.exists(destination):
             raise CartridgeError(f"refusing to overwrite an existing file: {destination}")
-        target = sqlite3.connect(destination)
-        try:
+        with _new_backup_connection(destination) as target:
             with target:
                 self.conn.backup(target)
             # The copy is a closed, sealed mind of its own: no sessions, a fresh seal.
@@ -384,8 +436,6 @@ class Cartridge:
                 target.execute("INSERT OR REPLACE INTO meta(key, value) VALUES ('seal', ?)",
                                (fingerprint(target),))
             target.execute("PRAGMA journal_mode = DELETE")
-        finally:
-            target.close()
         return destination
 
     @contextmanager

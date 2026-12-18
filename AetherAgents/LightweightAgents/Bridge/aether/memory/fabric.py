@@ -37,8 +37,14 @@ def open_owner_engine(path, *, owner_id, session_id, **kwargs):
     The host resolves GUID/readable ID using the verified profile, not model input
     or the rebuildable roster alone. No automatic GUID backfill or identity edits.
     """
+    if (not isinstance(owner_id, str) or not owner_id.strip()
+            or not isinstance(session_id, str) or not session_id.strip()):
+        raise memory_fabric().MemoryFabricError('owner/cartridge mismatch or missing trusted session')
     with open_engine(path, read_only=True) as view:
         view.bind_session(owner_id, session_id)
+    # The path can change after preflight. Check the trusted owner again on the
+    # actual writable connection, before open stamps, defaults, or resource seeds.
+    kwargs['expected_owner'] = owner_id
     engine = open_engine(path, **kwargs)
     try:
         return engine.bind_session(owner_id, session_id)

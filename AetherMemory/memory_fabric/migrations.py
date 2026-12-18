@@ -41,7 +41,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional
 
 from . import schema
-from .cartridge import fingerprint
+from .cartridge import CartridgeError, fingerprint, _new_backup_connection, _require_data_only
 from .errors import MemoryFabricError
 
 # from_version -> function(conn) that takes the cartridge to from_version + 1
@@ -95,7 +95,10 @@ def cartridge_version(path: str) -> int:
         raise MigrationError(f"no such cartridge: {path}")
     conn = sqlite3.connect(path)
     try:
+        _require_data_only(conn)
         row = conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
+    except CartridgeError as exc:
+        raise MigrationError(str(exc)) from exc
     except sqlite3.DatabaseError as exc:
         raise MigrationError(f"not a cartridge: {path} ({exc})") from exc
     finally:
@@ -123,6 +126,7 @@ def migrate(path: str, *, target: Optional[int] = None, backup_dir: Optional[str
     conn.row_factory = sqlite3.Row
     conn.execute('PRAGMA foreign_keys=ON')
     try:
+        _require_data_only(conn)
         sessions = conn.execute("SELECT value FROM meta WHERE key = 'open_sessions'").fetchone()
         unclean = bool(sessions and int(sessions[0] or 0) > 0)
         if unclean:
@@ -145,10 +149,8 @@ def migrate(path: str, *, target: Optional[int] = None, backup_dir: Optional[str
         backup_path = os.path.join(folder, f"{stem}.schema{version}.bak.sqlite")
         if os.path.exists(backup_path):
             raise MigrationError(f"backup already exists, refusing to overwrite: {backup_path}")
-        backup = sqlite3.connect(backup_path)
-        with backup:
+        with _new_backup_connection(backup_path) as backup:
             conn.backup(backup)
-        backup.close()
         report.backup_path = backup_path
         with conn:
             conn.execute('BEGIN IMMEDIATE')
@@ -179,5 +181,7 @@ def migrate(path: str, *, target: Optional[int] = None, backup_dir: Optional[str
                          (fingerprint(conn),))
         report.to_version = target
         return report
+    except CartridgeError as exc:
+        raise MigrationError(str(exc)) from exc
     finally:
         conn.close()

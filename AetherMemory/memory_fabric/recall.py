@@ -21,6 +21,9 @@ Reach rules:
   * From each hit, recall travels along links. Reaching a neighbour gives
         reach = link strength x neighbour value x hop_decay^(hop - 1)
     so a decayed link stops stale baggage from coming along.
+    Keep the strongest eligible route within max_hops, including a stronger
+    route found at a later hop. Traversal is a bounded walk: cycles cannot
+    exceed that limit. Equal reach prefers fewer hops, then stable provenance.
   * The fog rule (decision 19): a very important note (importance >=
     fog_importance_min) keeps at least `fog_level` as its value even when
     buried, so a live thread can still reach it "through the fog".
@@ -225,28 +228,35 @@ def recall(cart, tags: Iterable[str], *, budget_tokens: Optional[int] = None,
             raise fabric.FabricError('explicit seed is excluded by the proprietary filter')
         found[nid] = dict(row=row, reach=value(row), via='seed:' + nid, hops=0, matched=())
 
-    frontier = list(found)
+    # Reach depends on the final edge, target value and actual hop, not the
+    # prefix's reach. One reachable source state per hop therefore suffices.
+    # Keep those states separate from each note's best reported route: a weaker
+    # short route may still reach descendants before the hop limit expires.
+    frontier = set(found)
+    considered_ids = set(hit_ids) | set(seeds)
+    result.considered = len(considered_ids)
     for hop in range(1, max_hops + 1):
         if not frontier:
             break
+        ordered_frontier = sorted(frontier)
         marks = ",".join("?" * len(frontier))
         links = cart.conn.execute(
             f"SELECT * FROM temp.link_state WHERE a IN ({marks}) OR b IN ({marks})",
-            frontier + frontier).fetchall()
+            ordered_frontier + ordered_frontier).fetchall()
         degree: dict = {}
         for l in links:
             degree[l["a"]] = degree.get(l["a"], 0) + 1
             degree[l["b"]] = degree.get(l["b"], 0) + 1
         neighbour_ids = {l["b"] if l["a"] in frontier else l["a"] for l in links}
         neighbour_ids |= {l["a"] for l in links if l["b"] in frontier}
-        neighbour_ids -= set(found)
         if not neighbour_ids:
             break
         marks = ",".join("?" * len(neighbour_ids))
         rows = {r["note_id"]: r for r in cart.conn.execute(
             f"SELECT * FROM temp.note_state WHERE note_id IN ({marks})", list(neighbour_ids))}
-        result.considered += len(rows)
-        next_frontier = []
+        considered_ids.update(rows)
+        result.considered = len(considered_ids)
+        next_frontier = set()
         for l in links:
             for source, target in ((l["a"], l["b"]), (l["b"], l["a"])):
                 if source not in frontier or target not in rows:
@@ -255,13 +265,15 @@ def recall(cart, tags: Iterable[str], *, budget_tokens: Optional[int] = None,
                          * fan_factor(degree.get(source, 1)))
                 if reach < threshold:
                     continue
+                # Eligibility at this hop matters even when another route
+                # already supplied a better result for the same target.
+                next_frontier.add(target)
+                via = f"link:{source}/{l['relation']}"
                 best = found.get(target)
-                if best is None or reach > best["reach"]:
+                if best is None or (-reach, hop, via) < (-best["reach"], best["hops"], best["via"]):
                     found[target] = dict(row=rows[target], reach=reach,
-                                         via=f"link:{source}/{l['relation']}", hops=hop,
-                                         matched=())
-                    if target not in next_frontier:
-                        next_frontier.append(target)
+                                         via=via, hops=hop,
+                                         matched=best["matched"] if best else ())
         frontier = next_frontier
 
     headers = []
@@ -286,7 +298,7 @@ def recall(cart, tags: Iterable[str], *, budget_tokens: Optional[int] = None,
             proprietary=bool(row["proprietary"]),
             recurring=row["category"] == "Alert" and row["pull_count"] >= s["recurring_pulls"],
             matched_tags=info["matched"]))
-    headers.sort(key=lambda h: (-h.score, h.title))
+    headers.sort(key=lambda h: (-h.score, h.title, h.note_id))
 
     used = 0
     for header in headers:

@@ -58,3 +58,56 @@ def test_invalid_decisions_refused(engine):
         engine.reform(_board(), Decision(keep=("spec",), set_down=(SetDown("spec", "x"),)), 5_000)
     with pytest.raises(ReformationError):
         engine.reform(_board(), Decision(keep=("ghost",), set_down=()), 5_000)
+
+@pytest.mark.parametrize("role", ["workng", "Working", "", None])
+def test_invalid_board_role_is_rejected_without_losing_context(engine, role):
+    from memory_fabric.cartridge import fingerprint
+    board = [
+        BoardItem("authority", "Pinned authority", "pcs"),
+        BoardItem("valid", "A valid working item must not be partially filed"),
+        BoardItem("required", "UNIQUE_REQUIRED_CONTEXT_9d21", role),
+        BoardItem("last", "Latest instruction", "recent"),
+    ]
+    before, revision = fingerprint(engine.cart.conn), engine.revision
+    with pytest.raises(ReformationError, match="role"):
+        engine.reform(board, Decision(keep=(), set_down=()), 2000)
+    assert fingerprint(engine.cart.conn) == before
+    assert engine.revision == revision
+
+
+@pytest.mark.parametrize("decision", [
+    Decision(keep=("notes", "notes"), set_down=()),
+    Decision(keep=(), set_down=(SetDown("notes", "first"), SetDown("notes", "second"))),
+])
+def test_duplicate_decisions_are_rejected_atomically(engine, decision):
+    from memory_fabric.cartridge import fingerprint
+    before, revision = fingerprint(engine.cart.conn), engine.revision
+    with pytest.raises(ReformationError, match="unique"):
+        engine.reform(_board(), decision, 5000)
+    assert fingerprint(engine.cart.conn) == before
+    assert engine.revision == revision
+
+
+def test_reformation_conserves_bodies_and_avoids_breadcrumb_id_collision(engine):
+    from collections import Counter
+    # Existing breadcrumbs are ordinary working items on the next reformation.
+    original = [
+        BoardItem("authority", "UNIQUE_PINNED_AUTHORITY", "pcs"),
+        BoardItem("reformation-breadcrumb", "UNIQUE_PREVIOUS_BREADCRUMB"),
+        BoardItem("offload", "UNIQUE_FULL_BODY_TO_FILE"),
+        BoardItem("recent", "UNIQUE_LATEST_TURN", "recent"),
+    ]
+    before = {r[0] for r in engine.cart.conn.execute("SELECT note_id FROM notes")}
+    result = engine.reform(original, Decision(keep=("reformation-breadcrumb",), set_down=()), 2000)
+    returned_ids = [i.item_id for i in result.items]
+    assert len(returned_ids) == len(set(returned_ids))
+    new_notes = [dict(r) for r in engine.cart.conn.execute("SELECT note_id,body FROM notes")
+                 if r["note_id"] not in before]
+    originals = Counter(i.text for i in original)
+    actual = Counter(i.text for i in result.items if i.item_id in {x.item_id for x in original})
+    actual.update(n["body"] for n in new_notes)
+    assert actual == originals
+    assert result.items[0] == original[0] and result.items[-1] == original[-1]
+    # The returned board itself must remain a valid board for the next call.
+    again = engine.reform(result.items, Decision(keep=(), set_down=()), 2000)
+    assert len({i.item_id for i in again.items}) == len(again.items)

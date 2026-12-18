@@ -1,3 +1,12 @@
+# Verifying v0.2.1
+
+Run the [offline suites](MEMORY_RELIABILITY.md#qualification) and the
+[30-day example](docs/memory-fabric/README.md) in this source tree. The December 2
+receipt describes the earlier source snapshot. The November results below
+belong to v0.2.0. See RELEASE_VERIFICATION.json in the [v0.2.1 release](https://github.com/mcygelman/Aether/releases/tag/v0.2.1) for the exact build and checks.
+
+---
+
 # Validation scope for v0.2.0
 
 This document separates retained evidence from checks of the new release candidate.

@@ -40,7 +40,7 @@ from .reformation import BoardItem, Decision, SetDown
 from .tools import MemoryTools, ToolLimits
 from .triggers import Event
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 __all__ = ["MemoryEngine", "MemoryFabricError", "MemoryTools", "ToolLimits", "FixedClock",
            "SystemClock", "BoardItem", "Decision", "SetDown", "Event", "__version__"]

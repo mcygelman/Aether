@@ -441,3 +441,38 @@ def test_close_reads_session_count_after_locking_writer(cartridge):
             "SELECT value FROM meta WHERE key='open_sessions'").fetchone()[0] == "0"
         assert check.open_report.sealed
         assert check.revision == revision
+
+
+def test_last_writer_retries_when_peer_releases_wal_during_close(cartridge, monkeypatch):
+    """An earlier handle can still hold WAL briefly after its count decrement."""
+    path, _, revision = cartridge
+    connect = sqlite3.connect
+    peer = None
+    attempts = []
+
+    class LastWriter(sqlite3.Connection):
+        def execute(self, sql, *args, **kwargs):
+            if peer is None or sql != "PRAGMA journal_mode = DELETE":
+                return super().execute(sql, *args, **kwargs)
+            attempts.append(sql)
+            try:
+                return super().execute(sql, *args, **kwargs)
+            finally:
+                # Drop the real SQLite lock only after the first mode switch.
+                if len(attempts) == 1:
+                    peer.close()
+
+    with monkeypatch.context() as patch:
+        patch.setattr(sqlite3, "connect", lambda *a, **kw: connect(*a, factory=LastWriter, **kw))
+        writer = MemoryEngine.open(str(path))
+    with closing(connect(str(path))) as peer:
+        assert peer.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+        peer.execute("SELECT value FROM meta WHERE key='seal'").fetchall()
+        writer.close()
+    with MemoryEngine.open(str(path), read_only=True) as check:
+        assert check.cart.conn.execute(
+            "SELECT value FROM meta WHERE key='open_sessions'").fetchone()[0] == "0"
+        assert check.open_report.sealed
+        assert check.revision == revision
+    assert not Path(str(path) + "-wal").exists()
+    assert not Path(str(path) + "-shm").exists()

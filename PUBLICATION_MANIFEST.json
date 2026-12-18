@@ -2006,7 +2006,7 @@
       "source": "public-v0.2.0"
     },
     "AetherMemory/memory_fabric/cartridge.py": {
-      "sha256": "4b34da84a89dff64faa01fb4567ca2ada77087206a170e7916320bfc93b6cdc4",
+      "sha256": "a764b5a31676978b127c2a8e1604c6c9b2a434974ce1f96de42acc1b90d9eb3e",
       "source": "december-reliability"
     },
     "AetherMemory/memory_fabric/clock.py": {
@@ -2302,7 +2302,7 @@
       "source": "public-v0.2.0"
     },
     "AetherMemory/tests/test_validation_durability.py": {
-      "sha256": "d96e70fa21b4a5ed70ad5121b2013d5e7b8d96bfaac7b38992a5aaf9bdeb3f8b",
+      "sha256": "916b406e857bef5ff1a8d35075e82450835ecfe73251c9b3570f71eb63103687",
       "source": "december-reliability"
     },
     "AetherMemory/tests/test_validation_preservation.py": {
@@ -2350,7 +2350,7 @@
       "source": "december-reliability"
     },
     "MEMORY_RELIABILITY.md": {
-      "sha256": "1057f1d861a835336b12def5e5a5f1b870e11e23f01bd7d04270d2a4a513080a",
+      "sha256": "f8f903a0c6171817f3c587e49c6a2cfbae79f9a165a1c0bae8434972230b3a0f",
       "source": "memory-reliability-v0.2.1"
     },
     "PREVIEW.md": {
@@ -2370,7 +2370,7 @@
       "source": "memory-reliability-v0.2.1"
     },
     "RELEASE_NOTES.md": {
-      "sha256": "64612a50583d23b3793ba8d99afd6e19fac0ada5c95f0b91057e3264b7d42c38",
+      "sha256": "60eba296fc7176020e14397df5732f838495273da674447947caae69b703f82f",
       "source": "memory-reliability-v0.2.1"
     },
     "SECURITY.md": {

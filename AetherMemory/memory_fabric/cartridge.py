@@ -17,6 +17,7 @@ import json
 import os
 import re
 import sqlite3
+import time
 import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -394,16 +395,22 @@ class Cartridge:
                               (str(remaining),))
             seal = fingerprint(self.conn)
             self.conn.execute("INSERT OR REPLACE INTO meta(key, value) VALUES ('seal', ?)", (seal,))
-        if self.path != ":memory:":
-            # PASSIVE never waits: another session reading this mind must not make closing fail.
+        if self.path != ":memory:" and remaining == 0:
             self.conn.execute("PRAGMA wal_checkpoint(PASSIVE)")
-            # At rest a mind is ONE file: if no other session has it open, leave WAL mode
-            # (best-effort, no waiting), so readers and copies need no -wal/-shm side files.
+            # The previous closer can still hold a WAL handle after committing
+            # its decrement. Give it a bounded grace period to disconnect.
+            # A long-lived reader keeps WAL and the conservative in_use report.
             self.conn.execute("PRAGMA busy_timeout = 0")
-            try:
-                self.conn.execute("PRAGMA journal_mode = DELETE")
-            except sqlite3.OperationalError:
-                pass
+            for delay in (0, .001, .003, .010, .030, .080, .125):
+                if delay:
+                    time.sleep(delay)
+                try:
+                    mode = self.conn.execute("PRAGMA journal_mode = DELETE").fetchone()
+                    if mode[0].lower() == "delete":
+                        break
+                except sqlite3.OperationalError as exc:
+                    if "locked" not in str(exc).lower() and "busy" not in str(exc).lower():
+                        break
         self.conn.close()
         self._closed = True
         return seal
